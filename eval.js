@@ -20,7 +20,12 @@ const T=[
 ["old age income plan, I am 22 years","apy"],
 ["cover if I die, age 40","pmjjby"],
 ["help with my studies, OBC, 2.4 lakh","obc csss"],
-["student with family income 5 lakh, any scholarship?",""]];
+["student with family income 5 lakh, any scholarship?",""],
+["I am a farmer, age 72","kisan pmfby kcc vay pmsby"],
+["मैं किसान हूँ","kisan pmfby kcc"],
+["housewife, age 30, need a cooking gas connection","pmuy"],
+["pregnant woman, age 25","pmmvy"],
+["savings for my daughter","ssy"]];
 for(const [name,run] of [["keyword only",q=>baseline(q)],["with Hindi mapping + eligibility rules",q=>search(q).matches]]){
   let exact=0,found=0,total=0;
   for(const [q,e] of T){

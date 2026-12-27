@@ -11,11 +11,11 @@ Scheme details are buried in long pages and PDFs. Type your situation in Hindi o
 2. A small Hindi word map adds English search terms.
 3. BM25 ranks the schemes, then eligibility rules filter them.
 
-## Results (20 test questions)
+## Results (25 test questions)
 | Version | Recall@3 | Exact match |
 |---|---|---|
-| Keyword only | 63% | 0/20 |
-| Hindi mapping + eligibility rules | 96% | 16/20 |
+| Keyword only | 54% | 0/25 |
+| Hindi mapping + eligibility rules | 89% | 17/25 |
 
 I wrote both the rules and the questions, so treat these numbers as optimistic.
 
@@ -23,6 +23,6 @@ I wrote both the rules and the questions, so treat these numbers as optimistic.
 Demo sign-in and saved schemes (stored in the browser only, not real authentication), light/dark switch, live eligibility form, filters, document checklists.
 
 ## Limits and next steps
-- Only 6 schemes, and only the main criteria. State rules differ.
+- Only 26 schemes, and only the main criteria. State rules differ.
 - No embeddings, reranker or LLM yet.
 - Next: FastAPI, Postgres with pgvector, React, Docker, and ingestion of official PDFs.
