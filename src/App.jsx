@@ -1,0 +1,102 @@
+import {useState} from "react";
+import {SCHEMES,evaluate,profile} from "./engine.js";
+
+const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const panel="rounded-xl border border-slate-200 bg-white p-5";
+const field="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100";
+const primary="rounded-lg bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-800";
+const DOCS={scholarship:["Aadhaar","Income certificate","Previous marksheet","Admission proof","Bank account"],pension:["Aadhaar","Savings account","Mobile number"],insurance:["Aadhaar","Bank account","Signed auto-debit form"]};
+const BENEFIT={obc:"Study fees and allowance",sc:"Study fees and allowance",csss:"₹12,000 a year at graduation level",apy:"₹1,000–5,000 monthly after 60",pmsby:"Up to ₹2 lakh cover, ₹20 a year",pmjjby:"₹2 lakh life cover, ₹436 a year"};
+const NOTE={csss:"Also needs: above 80th percentile in class 12 and no other scholarship.",apy:"Income tax payers cannot newly join."};
+const EMPTY={age:"",cat:"",income:"",student:false};
+
+function Card({s,saved,toggle}){
+  const [tone,label]=s.no.length?["bg-slate-100 text-slate-600","Not eligible"]:s.check.length?["bg-amber-50 text-amber-800","Needs details"]:["bg-green-50 text-green-800","Likely eligible"];
+  const why=s.no.length?s.no.join(", "):s.check.length?"Confirm "+s.check.join(", "):"Matches the main rules";
+  return <article className={panel}>
+    <div className="flex items-center justify-between text-xs">
+      <span className={"rounded-full px-2.5 py-1 font-semibold "+tone}>{label}</span>
+      <button onClick={()=>toggle(s.id)} aria-pressed={saved} className="font-semibold text-indigo-700">{saved?"★ Saved":"☆ Save"}</button></div>
+    <h3 className="mt-3 font-semibold">{s.name}</h3>
+    <p className="text-sm font-medium text-indigo-700">{BENEFIT[s.id]}</p>
+    <p className="mt-1 text-sm text-slate-500">{why}</p>
+    {!s.no.length&&NOTE[s.id]&&<p className="mt-1 text-xs text-amber-700">{NOTE[s.id]}</p>}
+    <details className="mt-3 border-t border-slate-100 pt-3 text-sm">
+      <summary className="cursor-pointer font-medium">Details and documents</summary>
+      <p className="mt-2 text-slate-600">{s.text}</p>
+      <p className="mt-2 font-medium">Usually needed</p>
+      {DOCS[s.type].map(d=><label key={d} className="flex gap-2 text-slate-600"><input type="checkbox"/>{d}</label>)}
+      <a href={s.url} target="_blank" rel="noopener" className="mt-2 inline-block font-semibold text-indigo-700">Open source page ↗</a>
+    </details>
+  </article>;
+}
+
+function Login({done,close}){
+  const [u,setU]=useState(""),[p,setP]=useState(""),[err,setErr]=useState("");
+  async function submit(e){
+    e.preventDefault();
+    const n=u.trim();
+    if(!n||p.length<6)return setErr("Enter a username and 6+ character password.");
+    const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(n+":"+p));
+    const h=Array.from(new Uint8Array(d)).join("-"), old=read("acct:"+n);
+    if(old&&old!==h)return setErr("Wrong password.");
+    write("acct:"+n,h); done(n);
+  }
+  return <div className="fixed inset-0 z-20 grid place-items-center bg-black/60 p-4 backdrop-blur-sm">
+    <form onSubmit={submit} className={panel+" w-full max-w-sm space-y-3"}>
+      <h2 className="text-2xl font-bold">Sign in</h2>
+      <input className={field} placeholder="Username" aria-label="Username" value={u} onChange={e=>setU(e.target.value)}/>
+      <input className={field} type="password" placeholder="Password" aria-label="Password" value={p} onChange={e=>setP(e.target.value)}/>
+      <p role="alert" className="text-sm text-rose-600">{err}</p>
+      <button className={primary+" w-full"}>Sign in / Create account</button>
+      <button type="button" onClick={close} className="w-full text-sm underline">Continue as guest</button>
+      <p className="text-xs text-slate-500">Demo account stored only in this browser. Don’t reuse a real password.</p>
+    </form></div>;
+}
+
+export default function App(){
+  const [user,setUser]=useState(null),[login,setLogin]=useState(false),[saved,setSaved]=useState([]);
+  const [f,setF]=useState(EMPTY),[text,setText]=useState(""),[tab,setTab]=useState("all");
+  const set=(k,v)=>setF({...f,[k]:v});
+  const num=v=>v===""?null:Number(v);
+  const r=evaluate({age:num(f.age),income:num(f.income),cat:f.cat||null,student:f.student});
+  const all=[...r.matches,...r.rejected];
+  const lists={all:["All",all],ok:["Likely eligible",r.matches.filter(s=>!s.check.length)],more:["Needs details",r.matches.filter(s=>s.check.length)],saved:["Saved",all.filter(s=>saved.includes(s.id))]};
+  const [type,setType]=useState("");
+  const shown=lists[tab][1].filter(s=>!type||s.type===type);
+  const fill=e=>{e.preventDefault();const p=profile(text);setF({age:p.age??"",income:p.income??"",cat:p.cat??"",student:p.student});setTab("all")};
+  const toggle=id=>{const next=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id];setSaved(next);if(user)write("saved:"+user,next)};
+  const signIn=n=>{setUser(n);setSaved(read("saved:"+n)||[]);setLogin(false)};
+  return <div className="min-h-screen bg-slate-50 text-slate-900">
+    <nav className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-5xl items-center justify-between p-4">
+      <b className="text-lg text-indigo-800">Yojana Finder</b>
+      {user?<div className="text-sm">{user} · <button className="underline" onClick={()=>{setUser(null);setSaved([])}}>Sign out</button></div>:<button className={primary} onClick={()=>setLogin(true)}>Sign in</button>}
+    </div></nav>
+    <header className="border-b border-slate-200 bg-white"><div className="mx-auto max-w-5xl px-4 py-10">
+      <h1 className="max-w-xl text-3xl font-bold tracking-tight sm:text-4xl">Check which government schemes you may qualify for</h1>
+      <p className="mt-3 text-slate-500">Write one sentence in Hindi or English, or fill in the form. Nothing is sent to a server.</p>
+      <form onSubmit={fill} className="mt-6 flex max-w-2xl flex-col gap-2 sm:flex-row">
+        <input className={field+" !mt-0"} aria-label="Describe yourself" value={text} onChange={e=>setText(e.target.value)} placeholder="I am a 19 year old OBC student, income 2 lakh"/>
+        <button className={primary+" whitespace-nowrap"}>Fill my details</button></form>
+    </div></header>
+    <main className="mx-auto grid max-w-5xl items-start gap-6 px-4 py-8 md:grid-cols-[260px_1fr]">
+      <aside className={panel+" space-y-4 text-sm font-medium"}>
+        <div className="flex justify-between"><h2 className="font-semibold">Your details</h2><button className="text-indigo-700" onClick={()=>{setF(EMPTY);setText("")}}>Reset</button></div>
+        <label className="block">Age<input type="number" min="0" className={field} value={f.age} onChange={e=>set("age",e.target.value)}/></label>
+        <label className="block">Family income (₹ lakh a year)<input type="number" min="0" step="0.1" className={field} value={f.income} onChange={e=>set("income",e.target.value)}/></label>
+        <label className="block">Category<select className={field} value={f.cat} onChange={e=>set("cat",e.target.value)}><option value="">Select</option><option value="general">General</option><option value="obc">OBC</option><option value="sc">SC</option></select></label>
+        <label className="flex gap-2"><input type="checkbox" checked={f.student} onChange={e=>set("student",e.target.checked)}/>I am a student</label>
+      </aside>
+      <section>
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          {Object.entries(lists).map(([k,[l,list]])=><button key={k} onClick={()=>setTab(k)} className={"rounded-lg px-3 py-1.5 text-sm font-medium "+(tab===k?"bg-indigo-700 text-white":"border border-slate-200 bg-white")}>{l} · {list.length}</button>)}
+          <select aria-label="Scheme type" className="ml-auto rounded-lg border border-slate-200 bg-white p-1.5 text-sm" value={type} onChange={e=>setType(e.target.value)}><option value="">All types</option><option value="scholarship">Scholarship</option><option value="pension">Pension</option><option value="insurance">Insurance</option></select></div>
+        <div aria-live="polite" className="grid items-start gap-4 lg:grid-cols-2">{shown.map(s=><Card key={s.id} s={s} saved={saved.includes(s.id)} toggle={toggle}/>)}</div>
+        {!shown.length&&<p className={panel+" text-center text-slate-500"}>Nothing in this view yet.</p>}
+      </section>
+    </main>
+    <footer className="px-4 pb-8 text-center text-xs text-slate-500">Student project, not a government website. Covers 6 schemes, checked December 2026. Rules vary by state, so confirm before applying.</footer>
+    {login&&<Login done={signIn} close={()=>setLogin(false)}/>}
+  </div>;
+}
