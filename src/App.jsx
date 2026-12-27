@@ -32,7 +32,7 @@ function Card({s,saved,toggle}){
   </article>;
 }
 
-function Login({done,close}){
+function Login({done,theme}){
   const [u,setU]=useState(""),[p,setP]=useState(""),[err,setErr]=useState("");
   async function submit(e){
     e.preventDefault();
@@ -43,20 +43,26 @@ function Login({done,close}){
     if(old&&old!==h)return setErr("Wrong password.");
     write("acct:"+n,h); done(n);
   }
-  return <div className="fixed inset-0 z-20 grid place-items-center bg-black/60 p-4 backdrop-blur-sm">
+  return <div className="grid min-h-screen md:grid-cols-2">
+    <section className="flex flex-col justify-center bg-gradient-to-br from-indigo-950 to-indigo-700 p-8 text-white md:p-14">
+      <h1 className="text-4xl font-bold">Yojana Finder</h1>
+      <p className="mt-3 text-lg text-indigo-100">Find scholarships, pension and insurance schemes that may fit you, in Hindi or English.</p>
+      <ul className="mt-6 space-y-2 text-indigo-100"><li>✓ See why you qualify or don’t</li><li>✓ Get a document checklist</li><li>✓ Save schemes for later</li></ul>
+    </section>
+    <div className="grid place-items-center gap-4 p-6">{theme}
     <form onSubmit={submit} className={panel+" w-full max-w-sm space-y-3"}>
-      <h2 className="text-2xl font-bold">Sign in</h2>
+      <h2 className="text-2xl font-bold">Sign in or create account</h2>
       <input className={field} placeholder="Username" aria-label="Username" value={u} onChange={e=>setU(e.target.value)}/>
       <input className={field} type="password" placeholder="Password" aria-label="Password" value={p} onChange={e=>setP(e.target.value)}/>
       <p role="alert" className="text-sm text-rose-600">{err}</p>
       <button className={primary+" w-full"}>Sign in / Create account</button>
-      <button type="button" onClick={close} className="w-full text-sm underline">Continue as guest</button>
       <p className="text-xs text-slate-500">Demo account stored only in this browser. Don’t reuse a real password.</p>
-    </form></div>;
+    </form></div></div>;
 }
 
 export default function App(){
-  const [user,setUser]=useState(null),[login,setLogin]=useState(false),[saved,setSaved]=useState([]);
+  const [user,setUser]=useState(()=>read("session")),[saved,setSaved]=useState(()=>read("saved:"+read("session"))||[]);
+  const [dark,setDark]=useState(()=>read("dark")??matchMedia("(prefers-color-scheme: dark)").matches);
   const [f,setF]=useState(EMPTY),[text,setText]=useState(""),[tab,setTab]=useState("all");
   const set=(k,v)=>setF({...f,[k]:v});
   const num=v=>v===""?null:Number(v);
@@ -67,20 +73,27 @@ export default function App(){
   const shown=lists[tab][1].filter(s=>!type||s.type===type);
   const fill=e=>{e.preventDefault();const p=profile(text);setF({age:p.age??"",income:p.income??"",cat:p.cat??"",student:p.student});setTab("all")};
   const toggle=id=>{const next=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id];setSaved(next);if(user)write("saved:"+user,next)};
-  const signIn=n=>{setUser(n);setSaved(read("saved:"+n)||[]);setLogin(false)};
-  return <div className="min-h-screen bg-slate-50 text-slate-900">
-    <nav className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-5xl items-center justify-between p-4">
-      <b className="text-lg text-indigo-800">Yojana Finder</b>
-      {user?<div className="text-sm">{user} · <button className="underline" onClick={()=>{setUser(null);setSaved([])}}>Sign out</button></div>:<button className={primary} onClick={()=>setLogin(true)}>Sign in</button>}
+  const signIn=n=>{write("session",n);setUser(n);setSaved(read("saved:"+n)||[])};
+  const signOut=()=>{write("session",null);setUser(null)};
+  const theme=<button onClick={()=>{write("dark",!dark);setDark(!dark)}} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">{dark?"☀️ Light":"🌙 Dark"}</button>;
+  const wrap=(dark?"dark ":"")+"min-h-screen bg-slate-50 text-slate-900";
+  if(!user)return <div className={wrap}><Login done={signIn} theme={theme}/></div>;
+  return <div className={wrap}>
+    <nav className="sticky top-0 z-10 border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-5xl items-center justify-between gap-3 p-4">
+      <a href="#top" className="text-lg font-bold text-indigo-800">🪔 Yojana Finder</a>
+      <div className="hidden gap-6 text-sm font-medium md:flex"><a href="#finder">Finder</a><a href="#how">How it works</a><a href="#faq">FAQ</a></div>
+      <div className="flex items-center gap-3 text-sm">{theme}<span className="hidden sm:inline">Hi, {user}</span><button className={primary} onClick={signOut}>Sign out</button></div>
     </div></nav>
-    <header className="border-b border-slate-200 bg-white"><div className="mx-auto max-w-5xl px-4 py-10">
-      <h1 className="max-w-xl text-3xl font-bold tracking-tight sm:text-4xl">Check which government schemes you may qualify for</h1>
-      <p className="mt-3 text-slate-500">Write one sentence in Hindi or English, or fill in the form. Nothing is sent to a server.</p>
+    <header id="top" className="bg-gradient-to-br from-indigo-950 to-indigo-700 text-white"><div className="mx-auto max-w-5xl px-4 py-14">
+      <p className="text-sm font-semibold text-amber-300">हिन्दी और English में खोजें</p>
+      <h1 className="mt-2 max-w-2xl text-3xl font-bold tracking-tight sm:text-5xl">Don’t miss a scheme you may qualify for</h1>
+      <p className="mt-3 max-w-xl text-indigo-100">Write one sentence or fill in the form. See what may fit, why, and which papers to keep ready.</p>
       <form onSubmit={fill} className="mt-6 flex max-w-2xl flex-col gap-2 sm:flex-row">
-        <input className={field+" !mt-0"} aria-label="Describe yourself" value={text} onChange={e=>setText(e.target.value)} placeholder="I am a 19 year old OBC student, income 2 lakh"/>
+        <input className={field+" !mt-0 !text-slate-900 !bg-white"} aria-label="Describe yourself" value={text} onChange={e=>setText(e.target.value)} placeholder="I am a 19 year old OBC student, income 2 lakh"/>
         <button className={primary+" whitespace-nowrap"}>Fill my details</button></form>
+      <div className="mt-8 flex flex-wrap gap-8">{[["6","central schemes"],["3","types of support"],["2","languages"]].map(([n,l])=><div key={l}><b className="block text-3xl">{n}</b><span className="text-sm text-indigo-200">{l}</span></div>)}</div>
     </div></header>
-    <main className="mx-auto grid max-w-5xl items-start gap-6 px-4 py-8 md:grid-cols-[260px_1fr]">
+    <main id="finder" className="mx-auto grid scroll-mt-20 max-w-5xl items-start gap-6 px-4 py-8 md:grid-cols-[260px_1fr]">
       <aside className={panel+" space-y-4 text-sm font-medium"}>
         <div className="flex justify-between"><h2 className="font-semibold">Your details</h2><button className="text-indigo-700" onClick={()=>{setF(EMPTY);setText("")}}>Reset</button></div>
         <label className="block">Age<input type="number" min="0" className={field} value={f.age} onChange={e=>set("age",e.target.value)}/></label>
@@ -96,7 +109,17 @@ export default function App(){
         {!shown.length&&<p className={panel+" text-center text-slate-500"}>Nothing in this view yet.</p>}
       </section>
     </main>
-    <footer className="px-4 pb-8 text-center text-xs text-slate-500">Student project, not a government website. Covers 6 schemes, checked December 2026. Rules vary by state, so confirm before applying.</footer>
-    {login&&<Login done={signIn} close={()=>setLogin(false)}/>}
+    <div className="mx-auto max-w-5xl space-y-12 px-4 py-10">
+      <section className="grid gap-4 md:grid-cols-3">{[["🎓","Scholarships","Help with study costs for SC, OBC and merit students after class 10 or 12."],["🌅","Pension","Atal Pension Yojana builds a monthly pension that starts at age 60."],["🛡️","Insurance","Low yearly premium cover for accidents and for loss of life."]].map(([i,t,d])=><div key={t} className={panel}><span className="text-3xl">{i}</span><h3 className="mt-2 font-semibold">{t}</h3><p className="mt-1 text-sm text-slate-600">{d}</p></div>)}</section>
+      <section id="how" className="scroll-mt-20"><h2 className="text-2xl font-bold">How it works</h2>
+        <ol className="mt-4 grid gap-4 md:grid-cols-3">{[["1. Tell us about you","Age, family income, category and whether you study."],["2. Compare results","Each card says why it matches or what is missing."],["3. Verify and apply","Collect documents and confirm the rules on the source page."]].map(([t,d])=><li key={t} className={panel}><b>{t}</b><p className="mt-1 text-sm text-slate-600">{d}</p></li>)}</ol></section>
+      <section id="faq" className="scroll-mt-20 space-y-3"><h2 className="text-2xl font-bold">Common questions</h2>
+        {[["Is this a government website?","No. It is a student project. Always apply through official channels."],["Where is my data kept?","Your account and saved schemes stay in this browser only."],["Does “Likely eligible” guarantee approval?","No. It checks only the main rules, and states may add their own."],["Which documents do I need?","Open “Details and documents” on a card for the usual list."]].map(([q,a])=><details key={q} className={panel}><summary className="cursor-pointer font-semibold">{q}</summary><p className="mt-2 text-sm text-slate-600">{a}</p></details>)}</section>
+    </div>
+    <footer className="bg-indigo-950 text-sm text-indigo-200"><div className="mx-auto grid max-w-5xl gap-8 px-4 py-10 md:grid-cols-3">
+      <div><b className="text-lg text-white">🪔 Yojana Finder</b><p className="mt-2">A simpler way to check scheme eligibility in Hindi or English.</p></div>
+      <div><b className="text-white">Official portals</b>{[["myScheme","https://www.myscheme.gov.in"],["National Scholarship Portal","https://scholarships.gov.in"],["Jan Suraksha","https://jansuraksha.gov.in"]].map(([t,u])=><a key={t} href={u} target="_blank" rel="noopener" className="mt-2 block hover:text-white">{t} ↗</a>)}</div>
+      <div><b className="text-white">Project</b><a href="https://github.com/arpitaTech55/yojana-finder" target="_blank" rel="noopener" className="mt-2 block hover:text-white">Source code on GitHub ↗</a><p className="mt-2">Built by Arpita with React and Tailwind CSS.</p></div>
+    </div><p className="border-t border-white/10 p-4 text-center text-xs">Student project, not a government website. Scheme details checked December 2026.</p></footer>
   </div>;
 }

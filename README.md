@@ -20,7 +20,7 @@ Scheme details are buried in long pages and PDFs. Type your situation in Hindi o
 I wrote both the rules and the questions, so treat these numbers as optimistic.
 
 ## Features
-Demo sign-in and saved schemes (stored in the browser only, not real authentication), guest mode, live eligibility form, filters, document checklists.
+Demo sign-in and saved schemes (stored in the browser only, not real authentication), light/dark switch, live eligibility form, filters, document checklists.
 
 ## Limits and next steps
 - Only 6 schemes, and only the main criteria. State rules differ.

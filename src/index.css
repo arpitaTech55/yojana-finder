@@ -1,1 +1,7 @@
 @import "tailwindcss" source("./");
+@layer base{html{scroll-behavior:smooth}}
+.dark{color-scheme:dark;background-color:#030712;color:#f1f5f9}
+.dark .bg-white{background-color:#111827}.dark .bg-slate-50{background-color:#030712}
+.dark .text-slate-900{color:#f1f5f9}.dark .text-slate-600,.dark .text-slate-500{color:#9ca3af}
+.dark .border-slate-200,.dark .border-slate-300,.dark .border-slate-100{border-color:#374151}
+.dark .text-indigo-700,.dark .text-indigo-800{color:#a5b4fc}
